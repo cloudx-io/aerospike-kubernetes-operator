@@ -1,6 +1,6 @@
 module github.com/aerospike/aerospike-kubernetes-operator/v4
 
-go 1.25.10
+go 1.27.5
 
 require (
 	github.com/aerospike/aerospike-backup-service/v3 v3.6.1
