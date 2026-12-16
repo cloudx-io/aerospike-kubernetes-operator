@@ -44,29 +44,29 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 	clusterNamespacedName := uniqueNamespacedName(dynamicRFClusterName)
 
 	// apNamespaceConfig returns an AP namespace config for envtest.
-	apNamespaceConfig := func(name string, rf int, device string) map[string]interface{} {
+	apNamespaceConfig := func(name string, rf int) map[string]interface{} {
 		return map[string]interface{}{
 			asdbv1.ConfKeyName:              name,
 			asdbv1.ConfKeyReplicationFactor: rf,
 			asdbv1.ConfKeyStorageEngine: map[string]interface{}{
 				"type":    "device",
-				"devices": []interface{}{device},
+				"devices": []interface{}{testutil.DefaultDevicePath},
 			},
 		}
 	}
 
 	// scNamespaceConfig returns an SC namespace config for envtest.
 	scNamespaceConfig := func(name string, rf int) map[string]interface{} {
-		cfg := apNamespaceConfig(name, rf, testutil.DefaultDevicePath)
+		cfg := apNamespaceConfig(name, rf)
 		cfg[asdbv1.ConfKeyStrongConsistency] = true
 
 		return cfg
 	}
 
-	inMemoryNS := func(name string, rf int) map[string]interface{} {
+	inMemoryNS := func(name string) map[string]interface{} {
 		return map[string]interface{}{
 			asdbv1.ConfKeyName:              name,
-			asdbv1.ConfKeyReplicationFactor: rf,
+			asdbv1.ConfKeyReplicationFactor: 2,
 			asdbv1.ConfKeyStorageEngine: map[string]interface{}{
 				"type":      "memory",
 				"data-size": 1073741824,
@@ -83,7 +83,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 		if isSCNamespace {
 			nsConfig = scNamespaceConfig(namespaceName, initialRF)
 		} else {
-			nsConfig = apNamespaceConfig(namespaceName, initialRF, testutil.DefaultDevicePath)
+			nsConfig = apNamespaceConfig(namespaceName, initialRF)
 		}
 
 		aeroCluster := testCluster.CreateDummyAerospikeCluster(clusterNamespacedName, size)
@@ -97,7 +97,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 				if isSCNamespace {
 					rackNS = scNamespaceConfig(namespaceName, initialRF)
 				} else {
-					rackNS = apNamespaceConfig(namespaceName, initialRF, testutil.DefaultDevicePath)
+					rackNS = apNamespaceConfig(namespaceName, initialRF)
 				}
 
 				racks[i] = asdbv1.Rack{
@@ -163,7 +163,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 					aeroCluster := testCluster.CreateDummyAerospikeCluster(clusterNamespacedName, 2)
 					aeroCluster.Spec.EnableDynamicConfigUpdate = ptr.To(true)
 					aeroCluster.Spec.AerospikeConfig.Value[asdbv1.ConfKeyNamespace] = []interface{}{
-						apNamespaceConfig(namespaceName, 0, testutil.DefaultDevicePath),
+						apNamespaceConfig(namespaceName, 0),
 					}
 
 					err := envtests.K8sClient.Create(ctx, aeroCluster)
@@ -182,7 +182,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 				It("allows AP namespace with RF greater than cluster size on deploy", func() {
 					// AP mode: replication-factor may exceed cluster size (unlike SC); see validateNamespaceReplicationFactor.
 					aeroCluster := testCluster.CreateDummyAerospikeCluster(clusterNamespacedName, 3)
-					ns := apNamespaceConfig(namespaceName, 4, testutil.DefaultDevicePath)
+					ns := apNamespaceConfig(namespaceName, 4)
 					aeroCluster.Spec.AerospikeConfig.Value[asdbv1.ConfKeyNamespace] = []interface{}{ns}
 
 					err := envtests.K8sClient.Create(ctx, aeroCluster)
@@ -206,7 +206,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 								InputAerospikeConfig: &asdbv1.AerospikeConfigSpec{
 									Value: map[string]interface{}{
 										asdbv1.ConfKeyNamespace: []interface{}{
-											apNamespaceConfig(namespaceName, 2, testutil.DefaultDevicePath),
+											apNamespaceConfig(namespaceName, 2),
 										},
 									},
 								},
@@ -216,7 +216,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 								InputAerospikeConfig: &asdbv1.AerospikeConfigSpec{
 									Value: map[string]interface{}{
 										asdbv1.ConfKeyNamespace: []interface{}{
-											apNamespaceConfig(namespaceName, 3, testutil.DefaultDevicePath),
+											apNamespaceConfig(namespaceName, 3),
 										},
 									},
 								},
@@ -224,7 +224,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 						},
 					}
 					aeroCluster.Spec.AerospikeConfig.Value[asdbv1.ConfKeyNamespace] = []interface{}{
-						apNamespaceConfig(namespaceName, 2, testutil.DefaultDevicePath),
+						apNamespaceConfig(namespaceName, 2),
 					}
 
 					err := envtests.K8sClient.Create(ctx, aeroCluster)
@@ -251,7 +251,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 								AerospikeConfig: asdbv1.AerospikeConfigSpec{
 									Value: map[string]interface{}{
 										asdbv1.ConfKeyNamespace: []interface{}{
-											apNamespaceConfig(namespaceName, maxSchemaRF, testutil.DefaultDevicePath),
+											apNamespaceConfig(namespaceName, maxSchemaRF),
 										},
 									},
 								},
@@ -261,7 +261,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 								AerospikeConfig: asdbv1.AerospikeConfigSpec{
 									Value: map[string]interface{}{
 										asdbv1.ConfKeyNamespace: []interface{}{
-											apNamespaceConfig(namespaceName, maxSchemaRF, testutil.DefaultDevicePath),
+											apNamespaceConfig(namespaceName, maxSchemaRF),
 										},
 									},
 								},
@@ -269,7 +269,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 						},
 					}
 					aeroCluster.Spec.AerospikeConfig.Value[asdbv1.ConfKeyNamespace] = []interface{}{
-						apNamespaceConfig(namespaceName, maxSchemaRF, testutil.DefaultDevicePath),
+						apNamespaceConfig(namespaceName, maxSchemaRF),
 					}
 
 					err := envtests.K8sClient.Create(ctx, aeroCluster)
@@ -297,7 +297,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 					aeroCluster := testCluster.CreateDummyAerospikeCluster(clusterNamespacedName, 3)
 					aeroCluster.Spec.EnableDynamicConfigUpdate = ptr.To(true)
 					aeroCluster.Spec.AerospikeConfig.Value[asdbv1.ConfKeyNamespace] = []interface{}{
-						apNamespaceConfig(namespaceName, 2, testutil.DefaultDevicePath),
+						apNamespaceConfig(namespaceName, 2),
 					}
 
 					err := envtests.K8sClient.Create(ctx, aeroCluster)
@@ -329,7 +329,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 					aeroCluster := testCluster.CreateDummyAerospikeCluster(clusterNamespacedName, 3)
 					aeroCluster.Spec.EnableDynamicConfigUpdate = ptr.To(false)
 					aeroCluster.Spec.AerospikeConfig.Value[asdbv1.ConfKeyNamespace] = []interface{}{
-						apNamespaceConfig(namespaceName, 2, testutil.DefaultDevicePath),
+						apNamespaceConfig(namespaceName, 2),
 					}
 
 					err := envtests.K8sClient.Create(ctx, aeroCluster)
@@ -376,9 +376,9 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 					aeroCluster := testCluster.CreateDummyAerospikeCluster(clusterNamespacedName, 4)
 					aeroCluster.Spec.EnableDynamicConfigUpdate = ptr.To(true)
 					aeroCluster.Spec.AerospikeConfig.Value[asdbv1.ConfKeyNamespace] = []interface{}{
-						inMemoryNS(namespaceName, 2),
-						inMemoryNS(namespaceName2, 2),
-						inMemoryNS(namespaceName3, 2),
+						inMemoryNS(namespaceName),
+						inMemoryNS(namespaceName2),
+						inMemoryNS(namespaceName3),
 					}
 
 					err := envtests.K8sClient.Create(ctx, aeroCluster)
@@ -445,7 +445,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 					aeroCluster := testCluster.CreateDummyAerospikeCluster(clusterNamespacedName, 2)
 					aeroCluster.Spec.EnableDynamicConfigUpdate = ptr.To(true)
 					aeroCluster.Spec.AerospikeConfig.Value[asdbv1.ConfKeyNamespace] = []interface{}{
-						apNamespaceConfig(namespaceName, 2, testutil.DefaultDevicePath),
+						apNamespaceConfig(namespaceName, 2),
 					}
 
 					err := envtests.K8sClient.Create(ctx, aeroCluster)
@@ -515,7 +515,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 								InputAerospikeConfig: &asdbv1.AerospikeConfigSpec{
 									Value: map[string]interface{}{
 										asdbv1.ConfKeyNamespace: []interface{}{
-											apNamespaceConfig(namespaceName, 2, testutil.DefaultDevicePath),
+											apNamespaceConfig(namespaceName, 2),
 										},
 									},
 								},
@@ -525,7 +525,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 								InputAerospikeConfig: &asdbv1.AerospikeConfigSpec{
 									Value: map[string]interface{}{
 										asdbv1.ConfKeyNamespace: []interface{}{
-											apNamespaceConfig(namespaceName, 2, testutil.DefaultDevicePath),
+											apNamespaceConfig(namespaceName, 2),
 										},
 									},
 								},
@@ -533,7 +533,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 						},
 					}
 					aeroCluster.Spec.AerospikeConfig.Value[asdbv1.ConfKeyNamespace] = []interface{}{
-						apNamespaceConfig(namespaceName, 2, testutil.DefaultDevicePath),
+						apNamespaceConfig(namespaceName, 2),
 					}
 
 					err := envtests.K8sClient.Create(ctx, aeroCluster)
@@ -583,8 +583,8 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 					aeroCluster := testCluster.CreateDummyAerospikeCluster(clusterNamespacedName, 2)
 					aeroCluster.Spec.EnableDynamicConfigUpdate = ptr.To(true)
 					aeroCluster.Spec.AerospikeConfig.Value[asdbv1.ConfKeyNamespace] = []interface{}{
-						inMemoryNS(namespaceName, 2),
-						inMemoryNS(namespaceName2, 2),
+						inMemoryNS(namespaceName),
+						inMemoryNS(namespaceName2),
 					}
 					aeroCluster.Spec.RackConfig = asdbv1.RackConfig{
 						Namespaces: []string{namespaceName, namespaceName2},
@@ -608,7 +608,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 								AerospikeConfig: asdbv1.AerospikeConfigSpec{
 									Value: map[string]interface{}{
 										asdbv1.ConfKeyNamespace: []interface{}{
-											inMemoryNS(namespaceName, 2),
+											inMemoryNS(namespaceName),
 										},
 									},
 								},
@@ -662,7 +662,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 							Racks:      racks,
 						}
 						aeroCluster.Spec.AerospikeConfig.Value[asdbv1.ConfKeyNamespace] = []interface{}{
-							apNamespaceConfig(namespaceName, 2, testutil.DefaultDevicePath),
+							apNamespaceConfig(namespaceName, 2),
 						}
 
 						err := envtests.K8sClient.Create(ctx, aeroCluster)
@@ -698,7 +698,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 					aeroCluster := testCluster.CreateDummyAerospikeCluster(clusterNamespacedName, 1)
 					aeroCluster.Spec.EnableDynamicConfigUpdate = ptr.To(true)
 					aeroCluster.Spec.AerospikeConfig.Value[asdbv1.ConfKeyNamespace] = []interface{}{
-						inMemoryNS(namespaceName, 2), inMemoryNS(namespaceName2, 2),
+						inMemoryNS(namespaceName), inMemoryNS(namespaceName2),
 					}
 					aeroCluster.Spec.RackConfig = asdbv1.RackConfig{
 						Namespaces: []string{namespaceName, namespaceName2},
@@ -708,7 +708,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 								InputAerospikeConfig: &asdbv1.AerospikeConfigSpec{
 									Value: map[string]interface{}{
 										asdbv1.ConfKeyNamespace: []interface{}{
-											inMemoryNS(namespaceName, 2), inMemoryNS(namespaceName2, 2),
+											inMemoryNS(namespaceName), inMemoryNS(namespaceName2),
 										},
 									},
 								},
@@ -725,7 +725,7 @@ var _ = Describe("AerospikeCluster dynamic replication-factor validation", func(
 					current.Spec.RackConfig.Racks[0].InputAerospikeConfig = &asdbv1.AerospikeConfigSpec{
 						Value: map[string]interface{}{
 							asdbv1.ConfKeyNamespace: []interface{}{
-								inMemoryNS(namespaceName, 2),
+								inMemoryNS(namespaceName),
 								removeRF,
 							},
 						},

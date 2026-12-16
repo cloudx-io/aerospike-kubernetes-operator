@@ -111,6 +111,7 @@ func (r *SingleClusterReconciler) createSTS(
 	)
 
 	tlsName, _ := asdbv1.GetServiceTLSNameAndPort(r.aeroCluster.Spec.AerospikeConfig)
+	//nolint:prealloc // literal of the fixed env vars; optional ones are appended below
 	envVarList := []corev1.EnvVar{
 		newSTSEnvVar("MY_POD_NAME", "metadata.name"),
 		newSTSEnvVar("MY_POD_NAMESPACE", "metadata.namespace"),
@@ -956,7 +957,7 @@ func (r *SingleClusterReconciler) updateSTSSchedulingPolicy(
 					LabelSelector: &metav1.LabelSelector{
 						MatchLabels: antiAffinityLabels,
 					},
-					TopologyKey: "kubernetes.io/hostname",
+					TopologyKey: corev1.LabelHostname,
 				},
 			},
 		}
@@ -1003,7 +1004,7 @@ func (r *SingleClusterReconciler) updateSTSSchedulingPolicy(
 	if rackState.Rack.NodeName != "" {
 		matchExpressions = append(
 			matchExpressions, corev1.NodeSelectorRequirement{
-				Key:      "kubernetes.io/hostname",
+				Key:      corev1.LabelHostname,
 				Operator: corev1.NodeSelectorOpIn,
 				Values:   []string{rackState.Rack.NodeName},
 			},
@@ -1013,7 +1014,7 @@ func (r *SingleClusterReconciler) updateSTSSchedulingPolicy(
 	if len(r.aeroCluster.Spec.K8sNodeBlockList) > 0 {
 		matchExpressions = append(
 			matchExpressions, corev1.NodeSelectorRequirement{
-				Key:      "kubernetes.io/hostname",
+				Key:      corev1.LabelHostname,
 				Operator: corev1.NodeSelectorOpNotIn,
 				Values:   r.aeroCluster.Spec.K8sNodeBlockList,
 			},
@@ -1475,7 +1476,6 @@ func (r *SingleClusterReconciler) initializeSTSStorage(
 	rackState *RackState,
 ) {
 	// Initialize sts storage
-	//nolint:prealloc // no fixed size
 	var specVolumes []corev1.Volume
 
 	for idx := range st.Spec.Template.Spec.InitContainers {

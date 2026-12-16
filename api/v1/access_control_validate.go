@@ -35,10 +35,15 @@ var roleNameForbiddenChars = []string{";", ":"}
 // userNameForbiddenChars are characters forbidden in username.
 var userNameForbiddenChars = []string{";", ":"}
 
+const (
+	roleUserAdmin = "user-admin"
+	roleSysAdmin  = "sys-admin"
+)
+
 // PredefinedRoles are all roles predefined in Aerospike server.
 var PredefinedRoles = map[string]struct{}{
-	"user-admin":     {},
-	"sys-admin":      {},
+	roleUserAdmin:    {},
+	roleSysAdmin:     {},
 	"data-admin":     {},
 	"read":           {},
 	"read-write":     {},
@@ -54,8 +59,8 @@ var PredefinedRoles = map[string]struct{}{
 
 // Expect at least one user with these required roles.
 var requiredRoles = []string{
-	"sys-admin",
-	"user-admin",
+	roleSysAdmin,
+	roleUserAdmin,
 }
 
 // Privileges are all privilege string allowed in the spec and associated scopes.
@@ -65,8 +70,8 @@ var Privileges = map[string][]PrivilegeScope{
 	"read-write":     {Global, NamespaceSet},
 	"read-write-udf": {Global, NamespaceSet},
 	"data-admin":     {Global},
-	"sys-admin":      {Global},
-	"user-admin":     {Global},
+	roleSysAdmin:     {Global},
+	roleUserAdmin:    {Global},
 	"truncate":       {Global, NamespaceSet},
 	"sindex-admin":   {Global},
 	"udf-admin":      {Global},
