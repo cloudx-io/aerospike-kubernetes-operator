@@ -230,11 +230,7 @@ func (acv *AerospikeClusterCustomValidator) ValidateUpdate(_ context.Context,
 
 	aslog.Info("Validate update")
 
-	var warnings admission.Warnings
-
-	warns, vErr := validate(aslog, aerospikeCluster)
-	warnings = append(warnings, warns...)
-
+	warnings, vErr := validate(aslog, aerospikeCluster)
 	if vErr != nil {
 		return warnings, vErr
 	}

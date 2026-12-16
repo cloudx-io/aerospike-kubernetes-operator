@@ -1548,7 +1548,7 @@ func (r *SingleClusterReconciler) handleNSOrDeviceRemovalPerPod(
 		patches := make([]jsonpatch.PatchOperation, 0, 1)
 
 		patch1 := jsonpatch.PatchOperation{
-			Operation: "replace",
+			Operation: patchOpReplace,
 			Path:      "/status/pods/" + podName + "/dirtyVolumes",
 			Value:     sets.List(dirtyVolumes),
 		}

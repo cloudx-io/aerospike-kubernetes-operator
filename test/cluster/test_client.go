@@ -325,6 +325,7 @@ func appendCACertFromFileOrPath(
 			if !d.IsDir() {
 				var caData []byte
 
+				//nolint:gosec // test CA path, not untrusted input
 				if caData, err = os.ReadFile(path); err != nil {
 					return err
 				}

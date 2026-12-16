@@ -33,6 +33,8 @@ import (
 	"github.com/aerospike/aerospike-management-lib/deployment"
 )
 
+const patchOpReplace = "replace"
+
 // SingleClusterReconciler reconciles a single AerospikeCluster
 type SingleClusterReconciler struct {
 	client.Client
@@ -1031,7 +1033,7 @@ func (r *SingleClusterReconciler) migrateInitialisedVolumeNames(ctx context.Cont
 				"initVolumes", initializedVolumes, "pod", utils.GetNamespacedName(pod))
 
 			patch1 := jsonpatch.PatchOperation{
-				Operation: "replace",
+				Operation: patchOpReplace,
 				Path:      "/status/pods/" + pod.Name + "/initializedVolumes",
 				Value:     initializedVolumes,
 			}

@@ -254,6 +254,7 @@ func (r *SingleClusterReconciler) appendCACertFromFileOrPath(
 			if !d.IsDir() {
 				var caData []byte
 
+				//nolint:gosec // caPath comes from the operator's own cluster spec, not untrusted input
 				if caData, err = os.ReadFile(path); err != nil {
 					return err
 				}
